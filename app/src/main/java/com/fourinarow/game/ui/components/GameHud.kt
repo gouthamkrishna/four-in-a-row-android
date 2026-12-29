@@ -1,6 +1,5 @@
 package com.fourinarow.game.ui.components
 
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -10,10 +9,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -22,7 +19,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
@@ -39,7 +35,6 @@ import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SmartToy
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -241,7 +236,6 @@ fun ScoreHeader(
             remainingDiscs = gameState.board.remainingDiscs(Player.RED),
             isActive = isInProgress && gameState.currentPlayer == Player.RED,
             isWinner = winner == Player.RED,
-            isThinking = false,
             onClick = onRenameClick,
             modifier = Modifier.weight(1f)
         )
@@ -278,7 +272,7 @@ fun ScoreHeader(
             remainingDiscs = gameState.board.remainingDiscs(Player.YELLOW),
             isActive = isInProgress && gameState.currentPlayer == Player.YELLOW,
             isWinner = winner == Player.YELLOW,
-            isThinking = uiState.isAiThinking && gameState.aiPlayer == Player.YELLOW,
+            isAiPlayer = gameState.mode == GameMode.VS_AI && gameState.aiPlayer == Player.YELLOW,
             onClick = if (gameState.mode == GameMode.TWO_PLAYER) onRenameClick else null,
             modifier = Modifier.weight(1f)
         )
@@ -293,7 +287,7 @@ private fun PlayerScoreCard(
     remainingDiscs: Int,
     isActive: Boolean,
     isWinner: Boolean,
-    isThinking: Boolean,
+    isAiPlayer: Boolean = false,
     onClick: (() -> Unit)?,
     modifier: Modifier = Modifier
 ) {
@@ -364,14 +358,13 @@ private fun PlayerScoreCard(
                         Text(
                             text = when {
                                 isWinner -> "Winner!"
-                                isThinking -> "Thinking…"
-                                isActive -> "Your turn"
+                                isActive && !isAiPlayer -> "Your turn"
                                 else -> "$remainingDiscs left"
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = when {
                                 isWinner -> MaterialTheme.colorScheme.primary
-                                isActive -> discAccent
+                                isActive && !isAiPlayer -> discAccent
                                 else -> MaterialTheme.colorScheme.onSurfaceVariant
                             },
                             fontSize = 11.sp
@@ -406,66 +399,24 @@ fun StatusBanner(
     val gameState = uiState.gameState
     val gameColors = LocalGameColors.current
 
-    AnimatedContent(
-        targetState = Triple(gameState.status, gameState.currentPlayer, uiState.isAiThinking),
-        label = "statusBanner",
+    AnimatedVisibility(
+        visible = gameState.isGameOver,
+        enter = expandVertically() + fadeIn(),
+        exit = shrinkVertically() + fadeOut(),
         modifier = modifier.fillMaxWidth()
-    ) { (status, currentPlayer, isAiThinking) ->
-        when (status) {
-            is GameStatus.InProgress -> {
-                val activeName = uiState.displayNameFor(currentPlayer)
-                val accent = if (currentPlayer == Player.RED) gameColors.redMain else gameColors.yellowMain
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainer,
-                    tonalElevation = 1.dp,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 14.dp, vertical = 10.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (isAiThinking) {
-                                CircularProgressIndicator(
-                                    modifier = Modifier.size(16.dp),
-                                    strokeWidth = 2.2.dp,
-                                    color = MaterialTheme.colorScheme.primary
-                                )
-                            } else {
-                                Box(
-                                    modifier = Modifier
-                                        .size(10.dp)
-                                        .clip(CircleShape)
-                                        .background(accent)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Text(
-                                text = if (isAiThinking) {
-                                    "$activeName is thinking…"
-                                } else {
-                                    "$activeName's turn"
-                                },
-                                style = MaterialTheme.typography.titleSmall,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                        }
-                        Text(
-                            text = if (isAiThinking) "Calculating" else "Tap or drag",
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-            }
+    ) {
+        when (val status = gameState.status) {
+            is GameStatus.InProgress -> Unit
 
             is GameStatus.Won -> {
                 val winnerName = uiState.displayNameFor(status.winner)
+                val winHeadline = if (winnerName == "You") "You Win!" else "$winnerName Wins!"
                 val nextStarterName = uiState.displayNameFor(gameState.startingPlayer.opponent())
+                val nextStarterText = if (nextStarterName == "You") {
+                    "Next round: You go first"
+                } else {
+                    "Next round: $nextStarterName goes first"
+                }
                 val trophyTint = if (status.winner == Player.RED) gameColors.redMain else gameColors.yellowDark
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -493,12 +444,12 @@ fun StatusBanner(
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    text = "$winnerName Wins!",
+                                    text = winHeadline,
                                     style = MaterialTheme.typography.titleMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer
                                 )
                                 Text(
-                                    text = "Next round: $nextStarterName goes first",
+                                    text = nextStarterText,
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.78f),
                                     fontSize = 11.sp
@@ -525,6 +476,11 @@ fun StatusBanner(
 
             is GameStatus.Draw -> {
                 val nextStarterName = uiState.displayNameFor(gameState.startingPlayer.opponent())
+                val nextStarterText = if (nextStarterName == "You") {
+                    "Board full • Next: You start"
+                } else {
+                    "Board full • Next: $nextStarterName starts"
+                }
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer,
@@ -545,7 +501,7 @@ fun StatusBanner(
                                 color = MaterialTheme.colorScheme.onSecondaryContainer
                             )
                             Text(
-                                text = "Board full • Next: $nextStarterName starts",
+                                text = nextStarterText,
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.78f),
                                 fontSize = 11.sp

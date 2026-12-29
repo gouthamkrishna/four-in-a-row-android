@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.fourinarow.game.engine.GameStatus
+import com.fourinarow.game.ui.components.ChangeDifficultyDialog
 import com.fourinarow.game.ui.components.ConnectFourBoard
 import com.fourinarow.game.ui.components.ControlBar
 import com.fourinarow.game.ui.components.FourInARowTopBar
@@ -187,6 +188,15 @@ fun FourInARowScreen(
         ResetMatchDialog(
             onDismiss = viewModel::onDismissResetDialog,
             onConfirm = viewModel::onConfirmResetMatch
+        )
+    }
+
+    val pendingDifficulty = uiState.pendingDifficultyChange
+    if (pendingDifficulty != null) {
+        ChangeDifficultyDialog(
+            targetDifficulty = pendingDifficulty,
+            onDismiss = viewModel::onDismissDifficultyDialog,
+            onConfirm = viewModel::onConfirmDifficultyChange
         )
     }
 }

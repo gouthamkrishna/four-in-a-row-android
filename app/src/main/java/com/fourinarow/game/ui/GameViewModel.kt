@@ -47,7 +47,8 @@ data class GameUiState(
     val themePreference: ThemePreference = ThemePreference.SYSTEM,
     val showRulesDialog: Boolean = false,
     val showRenameDialog: Boolean = false,
-    val showResetConfirmDialog: Boolean = false
+    val showResetConfirmDialog: Boolean = false,
+    val pendingDifficultyChange: AiDifficulty? = null
 ) {
     fun displayNameFor(player: Player): String = when {
         gameState.mode == GameMode.VS_AI && player == gameState.aiPlayer ->
@@ -62,7 +63,7 @@ data class GameUiState(
 class GameViewModel(
     private val ai: ConnectFourAi = ConnectFourAi(),
     private val aiDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    private val minAiDelayMs: Long = 420L
+    private val minAiDelayMs: Long = 350L
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(GameUiState())
@@ -122,25 +123,53 @@ class GameViewModel(
                 gameState = GameEngine.switchMode(current.gameState, mode),
                 previewColumn = null,
                 lastDropEvent = null,
-                isAiThinking = false
+                isAiThinking = false,
+                pendingDifficultyChange = null
             )
         }
         scheduleAiMoveIfNeeded()
     }
 
     fun onSelectAiDifficulty(difficulty: AiDifficulty) {
-        if (_uiState.value.gameState.aiDifficulty == difficulty) return
-        val wasAiTurn = _uiState.value.gameState.isAiTurn
-        if (wasAiTurn) cancelAiJob()
+        val current = _uiState.value
+        if (current.gameState.aiDifficulty == difficulty) return
+
+        val isRoundMidGame = current.gameState.moveHistory.isNotEmpty() && !current.gameState.isGameOver
+        if (isRoundMidGame) {
+            _uiState.update { it.copy(pendingDifficultyChange = difficulty) }
+            return
+        }
+
+        applyAiDifficulty(difficulty, restartRound = false)
+    }
+
+    fun onDismissDifficultyDialog() {
+        _uiState.update { it.copy(pendingDifficultyChange = null) }
+    }
+
+    fun onConfirmDifficultyChange() {
+        val target = _uiState.value.pendingDifficultyChange ?: return
+        applyAiDifficulty(target, restartRound = true)
+    }
+
+    private fun applyAiDifficulty(difficulty: AiDifficulty, restartRound: Boolean) {
+        cancelAiJob()
         _uiState.update { current ->
+            val withDiff = GameEngine.setAiDifficulty(current.gameState, difficulty)
+            val nextState = if (restartRound) {
+                GameEngine.restartCurrentRound(withDiff)
+            } else {
+                withDiff
+            }
             current.copy(
-                gameState = GameEngine.setAiDifficulty(current.gameState, difficulty),
-                isAiThinking = false
+                gameState = nextState,
+                previewColumn = null,
+                lastDropEvent = null,
+                isAiThinking = false,
+                pendingDifficultyChange = null
             )
         }
-        if (wasAiTurn) {
-            scheduleAiMoveIfNeeded()
-        }
+        scheduleAiMoveIfNeeded()
     }
 
     fun onCycleTheme() {

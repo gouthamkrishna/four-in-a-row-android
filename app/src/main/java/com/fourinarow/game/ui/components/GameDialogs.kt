@@ -21,6 +21,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.fourinarow.game.engine.AiDifficulty
 import com.fourinarow.game.engine.GameMode
 import com.fourinarow.game.engine.Player
 
@@ -178,6 +179,39 @@ fun ResetMatchDialog(
                 )
             ) {
                 Text("Reset")
+            }
+        }
+    )
+}
+
+@Composable
+fun ChangeDifficultyDialog(
+    targetDifficulty: AiDifficulty,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Switch AI to ${targetDifficulty.label}?",
+                style = MaterialTheme.typography.titleMedium
+            )
+        },
+        text = {
+            Text(
+                text = "Changing difficulty mid-game will restart the current round.",
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel")
+            }
+        },
+        confirmButton = {
+            Button(onClick = onConfirm) {
+                Text("Switch & Restart")
             }
         }
     )
