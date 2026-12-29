@@ -4,13 +4,16 @@
     android:height="48dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <path
-        android:fillColor="#0F172A"
-        android:pathData="M54,54m-54,0a54,54 0 1,0 108,0a54,54 0 1,0 -108,0" />
-    <path
-        android:fillColor="#1A4FD6"
-        android:pathData="M24,24h60a8,8 0 0,1 8,8v44a8,8 0 0,1 -8,8h-60a8,8 0 0,1 -8,-8v-44a8,8 0 0,1 8,-8z" />
-    <path android:fillColor="#EF4444" android:pathData="M34,70m-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
-    <path android:fillColor="#F59E0B" android:pathData="M54,70m-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
-    <path android:fillColor="#EF4444" android:pathData="M74,70m-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
+    <!-- Full circular icon for API 24-25 fallback -->
+    <path android:fillColor="#1A47B8" android:pathData="M54,54m-50,0a50,50 0 1,0 100,0a50,50 0 1,0 -100,0" />
+    <path android:fillColor="#102C7A" android:pathData="M54,54m-42,0a42,42 0 1,0 84,0a42,42 0 1,0 -84,0" />
+    <path android:fillColor="#0A1A4A" android:pathData="M34,34m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0" />
+    <path android:fillColor="#0A1A4A" android:pathData="M54,34m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0" />
+    <path android:fillColor="#EF4444" android:pathData="M74,34m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0" />
+    <path android:fillColor="#FFC107" android:pathData="M34,54m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0" />
+    <path android:fillColor="#EF4444" android:pathData="M54,54m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0" />
+    <path android:fillColor="#FFC107" android:pathData="M74,54m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0" />
+    <path android:fillColor="#EF4444" android:pathData="M34,74m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0" />
+    <path android:fillColor="#FFC107" android:pathData="M54,74m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0" />
+    <path android:fillColor="#EF4444" android:pathData="M74,74m-8,0a8,8 0 1,0 16,0a8,8 0 1,0 -16,0" />
 </vector>

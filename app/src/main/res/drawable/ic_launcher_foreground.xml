@@ -4,20 +4,98 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Board background -->
+
+    <!-- Circular medallion strictly inside Android's 66dp (r=33) adaptive icon safe zone -->
+    <!-- Outer soft ring (r=30, diameter 60dp) -->
     <path
-        android:fillColor="#1A4FD6"
-        android:pathData="M24,24h60a8,8 0 0,1 8,8v44a8,8 0 0,1 -8,8h-60a8,8 0 0,1 -8,-8v-44a8,8 0 0,1 8,-8z" />
-    <!-- Row 1 discs -->
-    <path android:fillColor="#0F172A" android:pathData="M34,38m-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
-    <path android:fillColor="#EF4444" android:pathData="M54,38m-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
-    <path android:fillColor="#0F172A" android:pathData="M74,38m-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
-    <!-- Row 2 discs -->
-    <path android:fillColor="#F59E0B" android:pathData="M34,54m-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
-    <path android:fillColor="#EF4444" android:pathData="M54,54m-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
-    <path android:fillColor="#F59E0B" android:pathData="M74,54m-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
-    <!-- Row 3 discs -->
-    <path android:fillColor="#EF4444" android:pathData="M34,70m-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
-    <path android:fillColor="#F59E0B" android:pathData="M54,70m-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
-    <path android:fillColor="#EF4444" android:pathData="M74,70m-7,0a7,7 0 1,0 14,0a7,7 0 1,0 -14,0" />
+        android:fillColor="#2563EB"
+        android:pathData="M54,54m-30,0a30,30 0 1,0 60,0a30,30 0 1,0 -60,0" />
+
+    <!-- Recessed dark cobalt inner circle (r=27.5) -->
+    <path
+        android:fillColor="#102C7A"
+        android:pathData="M54,54m-27.5,0a27.5,27.5 0 1,0 55,0a27.5,27.5 0 1,0 -55,0" />
+
+    <!-- Top row (y=40): empty, empty, Red win disc -->
+    <path
+        android:fillColor="#0A1A4A"
+        android:pathData="M40,40m-5.2,0a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0" />
+    <path
+        android:fillColor="#0A1A4A"
+        android:pathData="M54,40m-5.2,0a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0" />
+    <!-- Red disc (68,40) with subtle ring -->
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M68,40m-5.2,0a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0" />
+    <path
+        android:fillColor="#FCA5A5"
+        android:fillAlpha="0.45"
+        android:pathData="M66.8,38.8m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+
+    <!-- Middle row (y=54): Yellow, Red win disc, Yellow -->
+    <path
+        android:fillColor="#FFC107"
+        android:pathData="M40,54m-5.2,0a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0" />
+    <path
+        android:fillColor="#FFF176"
+        android:fillAlpha="0.5"
+        android:pathData="M38.8,52.8m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M54,54m-5.2,0a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0" />
+    <path
+        android:fillColor="#FCA5A5"
+        android:fillAlpha="0.45"
+        android:pathData="M52.8,52.8m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+
+    <path
+        android:fillColor="#FFC107"
+        android:pathData="M68,54m-5.2,0a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0" />
+    <path
+        android:fillColor="#FFF176"
+        android:fillAlpha="0.5"
+        android:pathData="M66.8,52.8m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+
+    <!-- Bottom row (y=68): Red win disc, Yellow, Red -->
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M40,68m-5.2,0a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0" />
+    <path
+        android:fillColor="#FCA5A5"
+        android:fillAlpha="0.45"
+        android:pathData="M38.8,66.8m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+
+    <path
+        android:fillColor="#FFC107"
+        android:pathData="M54,68m-5.2,0a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0" />
+    <path
+        android:fillColor="#FFF176"
+        android:fillAlpha="0.5"
+        android:pathData="M52.8,66.8m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+
+    <path
+        android:fillColor="#EF4444"
+        android:pathData="M68,68m-5.2,0a5.2,5.2 0 1,0 10.4,0a5.2,5.2 0 1,0 -10.4,0" />
+    <path
+        android:fillColor="#FCA5A5"
+        android:fillAlpha="0.45"
+        android:pathData="M66.8,66.8m-2.1,0a2.1,2.1 0 1,0 4.2,0a2.1,2.1 0 1,0 -4.2,0" />
+
+    <!-- Crisp white highlight rings along the winning Red diagonal -->
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.4"
+        android:pathData="M40,68m-5.6,0a5.6,5.6 0 1,0 11.2,0a5.6,5.6 0 1,0 -11.2,0" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.4"
+        android:pathData="M54,54m-5.6,0a5.6,5.6 0 1,0 11.2,0a5.6,5.6 0 1,0 -11.2,0" />
+    <path
+        android:fillColor="@android:color/transparent"
+        android:strokeColor="#FFFFFF"
+        android:strokeWidth="1.4"
+        android:pathData="M68,40m-5.6,0a5.6,5.6 0 1,0 11.2,0a5.6,5.6 0 1,0 -11.2,0" />
 </vector>

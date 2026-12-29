@@ -4,7 +4,8 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- Seamless Material royal blue background for any adaptive mask shape -->
     <path
-        android:fillColor="#0F172A"
+        android:fillColor="#1A47B8"
         android:pathData="M0,0h108v108h-108z" />
 </vector>
