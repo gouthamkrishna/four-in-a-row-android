@@ -61,10 +61,17 @@ data class GameUiState(
 }
 
 class GameViewModel(
-    private val ai: ConnectFourAi = ConnectFourAi(),
-    private val aiDispatcher: CoroutineDispatcher = Dispatchers.Default,
-    private val minAiDelayMs: Long = 350L
+    private val ai: ConnectFourAi,
+    private val aiDispatcher: CoroutineDispatcher,
+    private val minAiDelayMs: Long
 ) : ViewModel() {
+
+    @Suppress("unused")
+    constructor() : this(
+        ai = ConnectFourAi(),
+        aiDispatcher = Dispatchers.Default,
+        minAiDelayMs = 350L
+    )
 
     private val _uiState = MutableStateFlow(GameUiState())
     val uiState: StateFlow<GameUiState> = _uiState.asStateFlow()
