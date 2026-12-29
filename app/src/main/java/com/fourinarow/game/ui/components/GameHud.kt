@@ -320,6 +320,17 @@ private fun PlayerScoreCard(
         modifier
     }
 
+    val primaryTextColor = if (isWinner) {
+        MaterialTheme.colorScheme.onPrimaryContainer
+    } else {
+        MaterialTheme.colorScheme.onSurface
+    }
+    val secondaryTextColor = if (isWinner) {
+        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.82f)
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+
     ElevatedCard(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.elevatedCardColors(containerColor = containerColor),
@@ -351,7 +362,7 @@ private fun PlayerScoreCard(
                         Text(
                             text = name,
                             style = MaterialTheme.typography.titleSmall,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = primaryTextColor,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis
                         )
@@ -363,9 +374,9 @@ private fun PlayerScoreCard(
                             },
                             style = MaterialTheme.typography.labelMedium,
                             color = when {
-                                isWinner -> MaterialTheme.colorScheme.primary
+                                isWinner -> primaryTextColor
                                 isActive && !isAiPlayer -> discAccent
-                                else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                else -> secondaryTextColor
                             },
                             fontSize = 11.sp
                         )
@@ -376,12 +387,12 @@ private fun PlayerScoreCard(
                     Text(
                         text = "$wins",
                         style = MaterialTheme.typography.headlineSmall.copy(fontSize = 20.sp),
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = primaryTextColor
                     )
                     Text(
                         text = if (wins == 1) "win" else "wins",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        color = secondaryTextColor,
                         fontSize = 10.sp
                     )
                 }

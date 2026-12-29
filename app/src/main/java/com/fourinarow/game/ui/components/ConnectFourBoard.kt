@@ -32,15 +32,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -367,50 +364,72 @@ fun ConnectFourBoard(
                     }
                 }
 
-                // LAYER 2: Royal blue faceplate with circular cutouts punched via BlendMode.Clear
-                Canvas(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            compositingStrategy = CompositingStrategy.Offscreen
-                        }
-                ) {
-                    drawRoundRect(
-                        color = gameColors.boardEdgeShadow,
-                        topLeft = Offset(0f, 5f),
-                        size = Size(size.width, size.height - 5f),
-                        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx)
-                    )
-
-                    drawRoundRect(
-                        brush = Brush.verticalGradient(
-                            colors = listOf(gameColors.boardTop, gameColors.boardBottom)
-                        ),
-                        size = Size(size.width, size.height - 5f),
-                        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx)
-                    )
-
-                    drawRoundRect(
-                        color = Color.White.copy(alpha = 0.22f),
-                        topLeft = Offset(2f, 2f),
-                        size = Size(size.width - 4f, size.height - 9f),
-                        cornerRadius = CornerRadius(cornerRadiusPx, cornerRadiusPx),
-                        style = Stroke(width = 2.5f)
-                    )
-
+                // LAYER 2: Royal blue faceplate with 42 geometric circular cutouts (EvenOdd fill)
+                Canvas(modifier = Modifier.fillMaxSize()) {
+                    val corner = CornerRadius(cornerRadiusPx, cornerRadiusPx)
+                    val holesRects = ArrayList<androidx.compose.ui.geometry.Rect>(BoardState.TOTAL_CELLS)
                     for (row in 0 until BoardState.ROWS) {
                         for (col in 0 until BoardState.COLS) {
                             val cx = paddingPx + (col + 0.5f) * cellPx
                             val cy = paddingPx + (row + 0.5f) * cellPx
-                            drawCircle(
-                                color = Color.Transparent,
-                                radius = holeRadiusPx,
-                                center = Offset(cx, cy),
-                                blendMode = BlendMode.Clear
+                            holesRects.add(
+                                androidx.compose.ui.geometry.Rect(
+                                    left = cx - holeRadiusPx,
+                                    top = cy - holeRadiusPx,
+                                    right = cx + holeRadiusPx,
+                                    bottom = cy + holeRadiusPx
+                                )
                             )
                         }
                     }
 
+                    // Bottom depth shadow frame (also punched with the 42 holes)
+                    val shadowPath = Path().apply {
+                        fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                        addRoundRect(
+                            androidx.compose.ui.geometry.RoundRect(
+                                left = 0f,
+                                top = 5f,
+                                right = size.width,
+                                bottom = size.height,
+                                cornerRadius = corner
+                            )
+                        )
+                        for (hole in holesRects) addOval(hole)
+                    }
+                    drawPath(path = shadowPath, color = gameColors.boardEdgeShadow)
+
+                    // Main royal blue faceplate with 42 circular cutouts
+                    val facePath = Path().apply {
+                        fillType = androidx.compose.ui.graphics.PathFillType.EvenOdd
+                        addRoundRect(
+                            androidx.compose.ui.geometry.RoundRect(
+                                left = 0f,
+                                top = 0f,
+                                right = size.width,
+                                bottom = size.height - 5f,
+                                cornerRadius = corner
+                            )
+                        )
+                        for (hole in holesRects) addOval(hole)
+                    }
+                    drawPath(
+                        path = facePath,
+                        brush = Brush.verticalGradient(
+                            colors = listOf(gameColors.boardTop, gameColors.boardBottom)
+                        )
+                    )
+
+                    // Top highlight rim around the outer frame
+                    drawRoundRect(
+                        color = Color.White.copy(alpha = 0.22f),
+                        topLeft = Offset(2f, 2f),
+                        size = Size(size.width - 4f, size.height - 9f),
+                        cornerRadius = corner,
+                        style = Stroke(width = 2.5f)
+                    )
+
+                    // Inner shadow ring around each slot cutout
                     for (row in 0 until BoardState.ROWS) {
                         for (col in 0 until BoardState.COLS) {
                             val cx = paddingPx + (col + 0.5f) * cellPx
