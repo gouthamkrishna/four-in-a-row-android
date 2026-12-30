@@ -16,13 +16,17 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Undo
 import androidx.compose.material.icons.rounded.SmartToy
@@ -58,7 +62,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.fourinarow.game.engine.Player
-import com.fourinarow.game.ui.theme.GameColors
 import com.fourinarow.game.ui.theme.LocalGameColors
 import kotlinx.coroutines.launch
 
@@ -72,111 +75,122 @@ fun HowToPlayBottomSheet(
     onDismiss: () -> Unit
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val pagerState = rememberPagerState(pageCount = { 3 })
-    val scope = rememberCoroutineScope()
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow
     ) {
-        Column(
+        HowToPlaySheetContent(onDismiss = onDismiss)
+    }
+}
+
+@Composable
+internal fun HowToPlaySheetContent(
+    onDismiss: () -> Unit,
+    initialPage: Int = 0
+) {
+    val pagerState = rememberPagerState(initialPage = initialPage, pageCount = { 3 })
+    val scope = rememberCoroutineScope()
+
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 20.dp)
+            .padding(bottom = 24.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Text(
+            text = "How to Play",
+            style = MaterialTheme.typography.titleLarge,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        HorizontalPager(
+            state = pagerState,
+            verticalAlignment = Alignment.Top,
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .wrapContentHeight()
+        ) { page ->
+            when (page) {
+                0 -> DropGravitySlide()
+                1 -> ConnectFourWaysSlide()
+                else -> FairPlayAndModesSlide()
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Page indicator dots
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Text(
-                text = "How to Play",
-                style = MaterialTheme.typography.titleLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(275.dp)
-            ) { page ->
-                when (page) {
-                    0 -> DropGravitySlide()
-                    1 -> ConnectFourWaysSlide()
-                    else -> FairPlayAndModesSlide()
-                }
-            }
-
-            Spacer(modifier = Modifier.height(14.dp))
-
-            // Page indicator dots
-            Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(3) { index ->
-                    val selected = pagerState.currentPage == index
-                    Box(
-                        modifier = Modifier
-                            .height(8.dp)
-                            .width(if (selected) 24.dp else 8.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (selected) {
-                                    MaterialTheme.colorScheme.primary
-                                } else {
-                                    MaterialTheme.colorScheme.outlineVariant
-                                }
-                            )
-                    )
-                }
-            }
-
-            Spacer(modifier = Modifier.height(16.dp))
-
-            // Bottom navigation controls
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                if (pagerState.currentPage > 0) {
-                    TextButton(
-                        onClick = {
-                            scope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage - 1)
+            repeat(3) { index ->
+                val selected = pagerState.currentPage == index
+                Box(
+                    modifier = Modifier
+                        .height(8.dp)
+                        .width(if (selected) 24.dp else 8.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (selected) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                MaterialTheme.colorScheme.outlineVariant
                             }
+                        )
+                )
+            }
+        }
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        // Bottom navigation controls
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (pagerState.currentPage > 0) {
+                TextButton(
+                    onClick = {
+                        scope.launch {
+                            pagerState.animateScrollToPage(pagerState.currentPage - 1)
                         }
-                    ) {
-                        Text("Back")
                     }
-                } else {
-                    TextButton(onClick = onDismiss) {
-                        Text("Skip")
-                    }
+                ) {
+                    Text("Back")
                 }
+            } else {
+                TextButton(onClick = onDismiss) {
+                    Text("Skip")
+                }
+            }
 
-                if (pagerState.currentPage < 2) {
-                    Button(
-                        onClick = {
-                            scope.launch {
-                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
-                            }
-                        },
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("Next")
-                    }
-                } else {
-                    Button(
-                        onClick = onDismiss,
-                        contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
-                        shape = RoundedCornerShape(12.dp)
-                    ) {
-                        Text("Got it, let's play!")
-                    }
+            if (pagerState.currentPage < 2) {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                        }
+                    },
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Next")
+                }
+            } else {
+                Button(
+                    onClick = onDismiss,
+                    contentPadding = PaddingValues(horizontal = 22.dp, vertical = 10.dp),
+                    shape = RoundedCornerShape(12.dp)
+                ) {
+                    Text("Got it, let's play!")
                 }
             }
         }
@@ -200,18 +214,20 @@ private fun DropGravitySlide() {
 
     Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(176.dp)
+                .heightIn(min = 172.dp)
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Canvas(modifier = Modifier.size(width = 180.dp, height = 160.dp)) {
+            Box(
+                contentAlignment = Alignment.Center,
+                modifier = Modifier.padding(vertical = 10.dp)
+            ) {
+                Canvas(modifier = Modifier.size(width = 180.dp, height = 152.dp)) {
                     val cols = 4
                     val rows = 3
                     val cell = size.width / (cols + 0.5f)
@@ -223,7 +239,6 @@ private fun DropGravitySlide() {
                     val holeR = cell * 0.39f
                     val discR = cell * 0.38f
 
-                    // Board interior
                     drawRoundRect(
                         color = wellColor,
                         topLeft = Offset(left, top),
@@ -231,7 +246,6 @@ private fun DropGravitySlide() {
                         cornerRadius = CornerRadius(14f, 14f)
                     )
 
-                    // Target landing ghost ring at (row 1, col 2) above existing Yellow disc at (row 2, col 2)
                     val targetCx = left + pad + (2 + 0.5f) * cell
                     val targetCy = top + pad + (1 + 0.5f) * cell
                     drawCircle(
@@ -246,7 +260,6 @@ private fun DropGravitySlide() {
                         style = Stroke(width = 2.5f)
                     )
 
-                    // Settled sample discs
                     val settled = listOf(
                         Triple(2, 1, Player.RED),
                         Triple(2, 2, Player.YELLOW),
@@ -258,23 +271,25 @@ private fun DropGravitySlide() {
                         drawDisc(Offset(cx, cy), discR, p, gameColors)
                     }
 
-                    // Animated falling Red disc dropping into col 2
                     val startY = top - cell * 0.52f
                     val clampedT = (dropProgress / 0.65f).coerceIn(0f, 1f)
                     val curY = startY + (targetCy - startY) * (clampedT * clampedT)
                     drawDisc(Offset(targetCx, curY), discR, Player.RED, gameColors)
 
-                    // Downward guide arrow above col 2
-                    val arrowX = targetCx - cell * 0.72f
-                    drawLine(
-                        color = gameColors.redMain.copy(alpha = 0.7f),
-                        start = Offset(arrowX, top - cell * 0.65f),
-                        end = Offset(arrowX, top - cell * 0.10f),
-                        strokeWidth = 3f,
-                        cap = StrokeCap.Round
+                    // Centered downward chevron above target column 2
+                    val chevronY = top - cell * 0.22f
+                    val chevronSize = cell * 0.16f
+                    val chevronPath = Path().apply {
+                        moveTo(targetCx - chevronSize, chevronY - chevronSize * 0.55f)
+                        lineTo(targetCx, chevronY + chevronSize * 0.55f)
+                        lineTo(targetCx + chevronSize, chevronY - chevronSize * 0.55f)
+                    }
+                    drawPath(
+                        path = chevronPath,
+                        color = gameColors.redMain.copy(alpha = 0.85f),
+                        style = Stroke(width = 3.2f, cap = StrokeCap.Round)
                     )
 
-                    // Punched blue faceplate over the falling disc
                     val corner = CornerRadius(14f, 14f)
                     val facePath = Path().apply {
                         fillType = PathFillType.EvenOdd
@@ -328,20 +343,19 @@ private fun DropGravitySlide() {
 private fun ConnectFourWaysSlide() {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
             modifier = Modifier
                 .fillMaxWidth()
-                .height(176.dp)
+                .heightIn(min = 172.dp)
         ) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 14.dp),
+                    .padding(horizontal = 12.dp, vertical = 18.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly,
                 verticalAlignment = Alignment.CenterVertically
             ) {
@@ -400,7 +414,7 @@ private fun MiniWinExample(
     label: String,
     grid: List<String>,
     winCells: Set<Pair<Int, Int>>,
-    boardSize: Dp = 88.dp
+    boardSize: Dp = 84.dp
 ) {
     val gameColors = LocalGameColors.current
     val wellColor = MaterialTheme.colorScheme.surfaceContainerLowest
@@ -465,21 +479,18 @@ private fun MiniWinExample(
 private fun FairPlayAndModesSlide() {
     Column(
         modifier = Modifier.fillMaxWidth(),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center
+        horizontalAlignment = Alignment.CenterHorizontally
     ) {
         Surface(
             shape = RoundedCornerShape(20.dp),
             color = MaterialTheme.colorScheme.surfaceContainer,
-            modifier = Modifier
-                .fillMaxWidth()
-                .height(176.dp)
+            modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalArrangement = Arrangement.SpaceEvenly
+                verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 RuleFeatureRow(
                     icon = Icons.Rounded.SmartToy,
@@ -494,7 +505,7 @@ private fun FairPlayAndModesSlide() {
                 RuleFeatureRow(
                     icon = Icons.Rounded.SwapHoriz,
                     title = "Fair Alternating Starts",
-                    detail = "Players swap who goes first each round to balance the first-move edge."
+                    detail = "Players swap who goes first each round to keep matches fair."
                 )
             }
         }
@@ -508,7 +519,7 @@ private fun FairPlayAndModesSlide() {
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "Tap any human player card to customize names. Your latest drop is marked with a white dot for quick tracking.",
+            text = "Tap any human player card to edit names. A white dot marks the latest drop.",
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center
@@ -540,7 +551,7 @@ private fun RuleFeatureRow(
                 )
             }
         }
-        Column {
+        Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = title,
                 style = MaterialTheme.typography.titleSmall,
@@ -550,8 +561,8 @@ private fun RuleFeatureRow(
                 text = detail,
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                fontSize = 11.sp,
-                lineHeight = 15.sp
+                fontSize = 12.sp,
+                lineHeight = 16.sp
             )
         }
     }

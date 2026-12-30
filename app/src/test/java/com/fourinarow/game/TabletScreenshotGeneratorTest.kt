@@ -258,18 +258,42 @@ class TabletScreenshotGeneratorTest {
         )
     }
 
-    @Test
-    @Config(qualifiers = "w412dp-h915dp-xhdpi")
-    fun preview_phone_howToPlaySheet() {
-        val state = GameEngine.initialState(mode = GameMode.VS_AI, aiDifficulty = AiDifficulty.MEDIUM)
-        renderAndSave(
-            fileName = "preview/phone-how-to-play.png",
-            uiState = GameUiState(
-                gameState = state,
-                showRulesDialog = true,
-                themePreference = ThemePreference.LIGHT
-            ),
-            darkTheme = false
-        )
+    private fun renderHowToPlaySlide(page: Int) {
+        composeRule.mainClock.autoAdvance = false
+        composeRule.setContent {
+            FourInARowTheme(darkTheme = true, dynamicColor = false) {
+                androidx.compose.material3.Surface(
+                    color = androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow
+                ) {
+                    com.fourinarow.game.ui.components.HowToPlaySheetContent(
+                        onDismiss = {},
+                        initialPage = page
+                    )
+                }
+            }
+        }
+        composeRule.mainClock.advanceTimeBy(700L)
+        var bitmap: Bitmap? = null
+        composeRule.activityRule.scenario.onActivity { activity ->
+            val root = activity.window.decorView.rootView
+            val bmp = Bitmap.createBitmap(root.width, root.height, Bitmap.Config.ARGB_8888)
+            root.draw(Canvas(bmp))
+            bitmap = bmp
+        }
+        val outFile = File(outputDir, "preview/how-to-play-slide-${page + 1}.png")
+        outFile.parentFile?.mkdirs()
+        FileOutputStream(outFile).use { requireNotNull(bitmap).compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xhdpi")
+    fun preview_phone_howToPlay_slide1() = renderHowToPlaySlide(0)
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xhdpi")
+    fun preview_phone_howToPlay_slide2() = renderHowToPlaySlide(1)
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp-xhdpi")
+    fun preview_phone_howToPlay_slide3() = renderHowToPlaySlide(2)
 }
