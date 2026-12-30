@@ -26,60 +26,6 @@ import com.fourinarow.game.engine.GameMode
 import com.fourinarow.game.engine.Player
 
 @Composable
-fun RulesDialog(onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = {
-            Text(
-                text = "How to Play Four in a Row",
-                style = MaterialTheme.typography.titleMedium
-            )
-        },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                RuleItem(
-                    title = "Setup",
-                    body = "7 columns × 6 rows vertical board. Each player has 21 discs (Red vs Yellow)."
-                )
-                RuleItem(
-                    title = "Taking Turns",
-                    body = "Players alternate dropping one disc into any open column. Gravity pulls each disc to the lowest empty slot."
-                )
-                RuleItem(
-                    title = "Winning & Draws",
-                    body = "Connect 4 discs in a straight line — horizontally, vertically, or diagonally — to win. Filling all 42 slots with no winner is a draw."
-                )
-                RuleItem(
-                    title = "vs AI & Fair Play",
-                    body = "Play against the built-in AI (Easy, Medium, or Hard) or pass-and-play with 2 players. The starting player alternates each round."
-                )
-            }
-        },
-        confirmButton = {
-            Button(onClick = onDismiss) {
-                Text("Got it")
-            }
-        }
-    )
-}
-
-@Composable
-private fun RuleItem(title: String, body: String) {
-    Column {
-        Text(
-            text = title,
-            style = MaterialTheme.typography.titleSmall,
-            color = MaterialTheme.colorScheme.primary
-        )
-        Text(
-            text = body,
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant
-        )
-    }
-}
-
-@Composable
 fun RenamePlayersDialog(
     mode: GameMode,
     initialRedName: String,

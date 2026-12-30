@@ -70,6 +70,7 @@ fun ConnectFourBoard(
     status: GameStatus,
     lastMove: Move?,
     isInteractive: Boolean,
+    showFirstMoveHint: Boolean = false,
     previewColumn: Int?,
     lastDropEvent: DropAnimationEvent?,
     invalidColumnEvent: InvalidColumnEvent?,
@@ -130,8 +131,8 @@ fun ConnectFourBoard(
         }
     }
 
-    // Pulsing animation for winning 4-in-a-row highlight
-    val infiniteTransition = rememberInfiniteTransition(label = "winPulse")
+    // Pulsing animation for winning 4-in-a-row highlight & gentle first-move cue bob
+    val infiniteTransition = rememberInfiniteTransition(label = "boardPulse")
     val winPulse by infiniteTransition.animateFloat(
         initialValue = 0.55f,
         targetValue = 1f,
@@ -141,6 +142,18 @@ fun ConnectFourBoard(
         ),
         label = "winPulseAlpha"
     )
+    val hintBob by infiniteTransition.animateFloat(
+        initialValue = -0.09f,
+        targetValue = 0.09f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMillis = 900, easing = LinearEasing),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "hintBob"
+    )
+
+    val displayFirstMoveCue = showFirstMoveHint && isInteractive &&
+        previewColumn == null && board.totalDiscs() == 0
 
     val winningCells = remember(status) {
         (status as? GameStatus.Won)?.winningCells.orEmpty()
@@ -156,7 +169,7 @@ fun ConnectFourBoard(
         val maxH = maxHeight
         val cellDp = min(
             maxW.value / (BoardState.COLS + 0.45f),
-            maxH.value / (BoardState.ROWS + 1.32f)
+            maxH.value / (BoardState.ROWS + 1.48f)
         ).dp
 
         val boardPaddingDp = cellDp * 0.22f
@@ -178,14 +191,15 @@ fun ConnectFourBoard(
                 modifier = Modifier.size(width = boardWidthDp, height = previewTrayHeightDp)
             ) {
                 if (isInteractive) {
+                    val cueCol = if (displayFirstMoveCue) 3 else null
                     for (col in 0 until BoardState.COLS) {
                         val centerX = paddingPx + (col + 0.5f) * cellPx
                         val canPlay = board.canDrop(col)
-                        val isTargeted = previewColumn == col
+                        val isTargeted = previewColumn == col || cueCol == col
 
                         if (canPlay && !isTargeted) {
                             val chevronY = size.height * 0.70f
-                            val chevronSize = cellPx * 0.10f
+                            val chevronSize = cellPx * 0.105f
                             val chevronPath = Path().apply {
                                 moveTo(centerX - chevronSize, chevronY - chevronSize * 0.5f)
                                 lineTo(centerX, chevronY + chevronSize * 0.6f)
@@ -193,8 +207,8 @@ fun ConnectFourBoard(
                             }
                             drawPath(
                                 path = chevronPath,
-                                color = gameColors.chevronGuide.copy(alpha = 0.45f),
-                                style = Stroke(width = 2.6f, cap = StrokeCap.Round)
+                                color = gameColors.chevronGuide.copy(alpha = 0.62f),
+                                style = Stroke(width = 2.8f, cap = StrokeCap.Round)
                             )
                         }
                     }
@@ -208,6 +222,17 @@ fun ConnectFourBoard(
                             radius = discRadiusPx * 0.90f,
                             player = currentPlayer,
                             gameColors = gameColors
+                        )
+                    } else if (displayFirstMoveCue) {
+                        // Gentle floating disc cue above center column on launch #1
+                        val cx = paddingPx + (3 + 0.5f) * cellPx
+                        val cy = size.height * (0.46f + hintBob)
+                        drawDisc(
+                            center = Offset(cx, cy),
+                            radius = discRadiusPx * 0.86f,
+                            player = currentPlayer,
+                            gameColors = gameColors,
+                            alpha = 0.78f
                         )
                     }
                 }
@@ -510,6 +535,15 @@ fun ConnectFourBoard(
                     topLeft = Offset(startX - footWidth * 0.32f, size.height * 0.45f),
                     size = Size(barWidth + footWidth * 0.64f, size.height * 0.55f),
                     cornerRadius = corner
+                )
+            }
+
+            if (displayFirstMoveCue) {
+                Spacer(modifier = Modifier.height(6.dp))
+                androidx.compose.material3.Text(
+                    text = "Tap or slide a column to drop",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }

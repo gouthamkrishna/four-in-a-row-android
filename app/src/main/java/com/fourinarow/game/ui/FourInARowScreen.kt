@@ -21,10 +21,10 @@ import com.fourinarow.game.ui.components.ChangeDifficultyDialog
 import com.fourinarow.game.ui.components.ConnectFourBoard
 import com.fourinarow.game.ui.components.ControlBar
 import com.fourinarow.game.ui.components.FourInARowTopBar
+import com.fourinarow.game.ui.components.HowToPlayBottomSheet
 import com.fourinarow.game.ui.components.ModeAndDifficultyBar
 import com.fourinarow.game.ui.components.RenamePlayersDialog
 import com.fourinarow.game.ui.components.ResetMatchDialog
-import com.fourinarow.game.ui.components.RulesDialog
 import com.fourinarow.game.ui.components.ScoreHeader
 import com.fourinarow.game.ui.components.StatusBanner
 
@@ -69,6 +69,7 @@ fun FourInARowScreen(
                         status = gameState.status,
                         lastMove = gameState.lastMove,
                         isInteractive = boardInteractive,
+                        showFirstMoveHint = uiState.showFirstMoveHint,
                         previewColumn = uiState.previewColumn,
                         lastDropEvent = uiState.lastDropEvent,
                         invalidColumnEvent = uiState.invalidColumnEvent,
@@ -149,6 +150,7 @@ fun FourInARowScreen(
                         status = gameState.status,
                         lastMove = gameState.lastMove,
                         isInteractive = boardInteractive,
+                        showFirstMoveHint = uiState.showFirstMoveHint,
                         previewColumn = uiState.previewColumn,
                         lastDropEvent = uiState.lastDropEvent,
                         invalidColumnEvent = uiState.invalidColumnEvent,
@@ -176,7 +178,7 @@ fun FourInARowScreen(
     }
 
     if (uiState.showRulesDialog) {
-        RulesDialog(onDismiss = { viewModel.onSetRulesDialogVisible(false) })
+        HowToPlayBottomSheet(onDismiss = { viewModel.onSetRulesDialogVisible(false) })
     }
 
     if (uiState.showRenameDialog) {

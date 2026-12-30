@@ -48,7 +48,8 @@ data class GameUiState(
     val showRulesDialog: Boolean = false,
     val showRenameDialog: Boolean = false,
     val showResetConfirmDialog: Boolean = false,
-    val pendingDifficultyChange: AiDifficulty? = null
+    val pendingDifficultyChange: AiDifficulty? = null,
+    val showFirstMoveHint: Boolean = true
 ) {
     fun displayNameFor(player: Player): String = when {
         gameState.mode == GameMode.VS_AI && player == gameState.aiPlayer ->
@@ -85,7 +86,10 @@ class GameViewModel(
             if (state.gameState.isGameOver || state.isAiThinking || state.gameState.isAiTurn) {
                 state.copy(previewColumn = null)
             } else {
-                state.copy(previewColumn = col)
+                state.copy(
+                    previewColumn = col,
+                    showFirstMoveHint = if (col != null) false else state.showFirstMoveHint
+                )
             }
         }
     }
@@ -114,6 +118,7 @@ class GameViewModel(
             it.copy(
                 gameState = nextGameState,
                 previewColumn = null,
+                showFirstMoveHint = false,
                 lastDropEvent = move?.let { m -> DropAnimationEvent(move = m, sequence = dropCounter) }
             )
         }

@@ -257,4 +257,19 @@ class TabletScreenshotGeneratorTest {
             darkTheme = true
         )
     }
+
+    @Test
+    @Config(qualifiers = "w412dp-h915dp-xhdpi")
+    fun preview_phone_howToPlaySheet() {
+        val state = GameEngine.initialState(mode = GameMode.VS_AI, aiDifficulty = AiDifficulty.MEDIUM)
+        renderAndSave(
+            fileName = "preview/phone-how-to-play.png",
+            uiState = GameUiState(
+                gameState = state,
+                showRulesDialog = true,
+                themePreference = ThemePreference.LIGHT
+            ),
+            darkTheme = false
+        )
+    }
 }
