@@ -330,4 +330,66 @@ class GameEngineTest {
         val hardState = GameEngine.setAiDifficulty(aiState, AiDifficulty.HARD)
         assertEquals(AiDifficulty.HARD, hardState.aiDifficulty)
     }
+
+    @Test
+    fun twoPlayerMode_limitsEachPlayerToOneUndoPerRound() {
+        var state = GameEngine.initialState(mode = GameMode.TWO_PLAYER)
+        assertEquals(1, state.undosRemainingFor(Player.RED))
+        assertEquals(1, state.undosRemainingFor(Player.YELLOW))
+
+        // Red plays col 3, then uses Red's 1 undo
+        state = requireNotNull(GameEngine.dropDisc(state, 3))
+        state = requireNotNull(GameEngine.undoTurn(state))
+        assertEquals(0, state.undosRemainingFor(Player.RED))
+        assertEquals(1, state.undosRemainingFor(Player.YELLOW))
+
+        // Red plays col 2 -> Red has 0 undos left, so cannot undo again
+        state = requireNotNull(GameEngine.dropDisc(state, 2))
+        assertFalse(state.canUndo)
+        assertNull(GameEngine.undoTurn(state))
+
+        // Yellow plays col 4 -> Yellow still has 1 undo left and can undo
+        state = requireNotNull(GameEngine.dropDisc(state, 4))
+        assertTrue(state.canUndo)
+        state = requireNotNull(GameEngine.undoTurn(state))
+        assertEquals(0, state.undosRemainingFor(Player.YELLOW))
+
+        // Yellow plays col 5 -> Yellow now has 0 undos left
+        state = requireNotNull(GameEngine.dropDisc(state, 5))
+        assertFalse(state.canUndo)
+        assertNull(GameEngine.undoTurn(state))
+
+        // Starting a new round replenishes both players' undos
+        val nextRound = GameEngine.startNewRound(state)
+        assertEquals(1, nextRound.undosRemainingFor(Player.RED))
+        assertEquals(1, nextRound.undosRemainingFor(Player.YELLOW))
+    }
+
+    @Test
+    fun vsAiMode_humanGetsOneUndoPerRoundAndAiGetsZero() {
+        var state = GameEngine.initialState(mode = GameMode.VS_AI, aiPlayer = Player.YELLOW)
+        assertEquals(1, state.undosRemainingFor(Player.RED))
+        assertEquals(0, state.undosRemainingFor(Player.YELLOW))
+
+        // Turn 1: Human + AI
+        state = requireNotNull(GameEngine.dropDisc(state, 3))
+        state = requireNotNull(GameEngine.dropDisc(state, 2))
+        assertTrue(state.canUndo)
+
+        // Human consumes their 1 undo for this round
+        state = requireNotNull(GameEngine.undoTurn(state))
+        assertEquals(0, state.undosRemainingFor(Player.RED))
+        assertEquals(0, state.moveHistory.size)
+
+        // Turn 2: Human + AI -> Human has 0 undos remaining
+        state = requireNotNull(GameEngine.dropDisc(state, 4))
+        state = requireNotNull(GameEngine.dropDisc(state, 3))
+        assertFalse(state.canUndo)
+        assertNull(GameEngine.undoTurn(state))
+
+        // Restarting the round replenishes Human's 1 undo (AI stays 0)
+        val restarted = GameEngine.restartCurrentRound(state)
+        assertEquals(1, restarted.undosRemainingFor(Player.RED))
+        assertEquals(0, restarted.undosRemainingFor(Player.YELLOW))
+    }
 }

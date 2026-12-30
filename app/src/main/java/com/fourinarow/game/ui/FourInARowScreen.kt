@@ -45,7 +45,6 @@ fun FourInARowScreen(
                 roundNumber = gameState.roundNumber,
                 themePreference = uiState.themePreference,
                 onCycleTheme = viewModel::onCycleTheme,
-                onRenameClick = { viewModel.onSetRenameDialogVisible(true) },
                 onRulesClick = { viewModel.onSetRulesDialogVisible(true) }
             )
         }
@@ -61,7 +60,7 @@ fun FourInARowScreen(
             if (isLandscape) {
                 Row(
                     modifier = Modifier.fillMaxSize(),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     ConnectFourBoard(
@@ -80,31 +79,34 @@ fun FourInARowScreen(
                             .fillMaxHeight()
                     )
 
+                    // Vertically centered right-side cluster for balanced tablet landscape layout
                     Column(
                         modifier = Modifier
                             .weight(1f)
-                            .fillMaxHeight(),
-                        verticalArrangement = Arrangement.SpaceBetween
+                            .fillMaxHeight()
+                            .padding(end = 4.dp),
+                        verticalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterVertically)
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            ModeAndDifficultyBar(
-                                mode = gameState.mode,
-                                aiDifficulty = gameState.aiDifficulty,
-                                onSelectMode = viewModel::onSwitchMode,
-                                onSelectDifficulty = viewModel::onSelectAiDifficulty
-                            )
-                            ScoreHeader(
-                                uiState = uiState,
-                                onRenameClick = { viewModel.onSetRenameDialogVisible(true) }
-                            )
-                            StatusBanner(
-                                uiState = uiState,
-                                onNextRound = viewModel::onStartNewRound
-                            )
-                        }
-
+                        ModeAndDifficultyBar(
+                            mode = gameState.mode,
+                            aiDifficulty = gameState.aiDifficulty,
+                            isRoundActive = gameState.isRoundActive,
+                            onSelectMode = viewModel::onSwitchMode,
+                            onSelectDifficulty = viewModel::onSelectAiDifficulty
+                        )
+                        ScoreHeader(
+                            uiState = uiState,
+                            onRenameClick = { viewModel.onSetRenameDialogVisible(true) }
+                        )
+                        StatusBanner(
+                            uiState = uiState,
+                            onNextRound = viewModel::onStartNewRound
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
                         ControlBar(
                             canUndo = gameState.canUndo,
+                            undosRemaining = gameState.activeUndosRemaining,
+                            hasMoves = gameState.moveHistory.isNotEmpty(),
                             isGameOver = gameState.isGameOver,
                             onUndo = viewModel::onUndo,
                             onRestartOrNextRound = viewModel::onStartNewRound,
@@ -125,6 +127,7 @@ fun FourInARowScreen(
                         ModeAndDifficultyBar(
                             mode = gameState.mode,
                             aiDifficulty = gameState.aiDifficulty,
+                            isRoundActive = gameState.isRoundActive,
                             onSelectMode = viewModel::onSwitchMode,
                             onSelectDifficulty = viewModel::onSelectAiDifficulty
                         )
@@ -160,6 +163,8 @@ fun FourInARowScreen(
 
                     ControlBar(
                         canUndo = gameState.canUndo,
+                        undosRemaining = gameState.activeUndosRemaining,
+                        hasMoves = gameState.moveHistory.isNotEmpty(),
                         isGameOver = gameState.isGameOver,
                         onUndo = viewModel::onUndo,
                         onRestartOrNextRound = viewModel::onStartNewRound,

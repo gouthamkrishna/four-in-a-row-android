@@ -13,7 +13,9 @@ data class GameState(
     val roundNumber: Int = 1,
     val mode: GameMode = GameMode.TWO_PLAYER,
     val aiDifficulty: AiDifficulty = AiDifficulty.MEDIUM,
-    val aiPlayer: Player = Player.YELLOW
+    val aiPlayer: Player = Player.YELLOW,
+    val redUndosRemaining: Int = MAX_UNDOS_PER_PLAYER,
+    val yellowUndosRemaining: Int = MAX_UNDOS_PER_PLAYER
 ) {
     val lastMove: Move?
         get() = moveHistory.lastOrNull()
@@ -21,14 +23,49 @@ data class GameState(
     val isGameOver: Boolean
         get() = status !is GameStatus.InProgress
 
+    val isRoundActive: Boolean
+        get() = moveHistory.isNotEmpty() && !isGameOver
+
     val isAiTurn: Boolean
         get() = mode == GameMode.VS_AI && status is GameStatus.InProgress && currentPlayer == aiPlayer
 
-    val canUndo: Boolean
+    fun undosRemainingFor(player: Player): Int = when {
+        mode == GameMode.VS_AI && player == aiPlayer -> 0
+        player == Player.RED -> redUndosRemaining
+        else -> yellowUndosRemaining
+    }
+
+    /**
+     * Identifies which player would consume an undo right now, or null if undo is unavailable.
+     * - In 2-player mode: the player who made [lastMove] (must still have an undo remaining).
+     * - In vs-AI mode: always the human player (AI never gets an undo; human must have moved
+     *   and still have their 1 undo remaining).
+     */
+    val undoActor: Player?
         get() = when (mode) {
-            GameMode.TWO_PLAYER -> moveHistory.isNotEmpty()
-            GameMode.VS_AI -> moveHistory.any { it.player != aiPlayer }
+            GameMode.TWO_PLAYER -> {
+                val mover = lastMove?.player ?: return null
+                mover.takeIf { undosRemainingFor(it) > 0 }
+            }
+            GameMode.VS_AI -> {
+                val humanPlayer = aiPlayer.opponent()
+                val humanHasMoved = moveHistory.any { it.player == humanPlayer }
+                if (humanHasMoved && undosRemainingFor(humanPlayer) > 0) humanPlayer else null
+            }
         }
+
+    val canUndo: Boolean
+        get() = undoActor != null
+
+    val activeUndosRemaining: Int
+        get() = when (mode) {
+            GameMode.VS_AI -> undosRemainingFor(aiPlayer.opponent())
+            GameMode.TWO_PLAYER -> lastMove?.player?.let(::undosRemainingFor) ?: MAX_UNDOS_PER_PLAYER
+        }
+
+    companion object {
+        const val MAX_UNDOS_PER_PLAYER = 1
+    }
 }
 
 /**
@@ -51,8 +88,18 @@ object GameEngine {
         roundNumber = 1,
         mode = mode,
         aiDifficulty = aiDifficulty,
-        aiPlayer = aiPlayer
+        aiPlayer = aiPlayer,
+        redUndosRemaining = initialUndosFor(Player.RED, mode, aiPlayer),
+        yellowUndosRemaining = initialUndosFor(Player.YELLOW, mode, aiPlayer)
     )
+
+    private fun initialUndosFor(player: Player, mode: GameMode, aiPlayer: Player): Int =
+        if (mode == GameMode.VS_AI && player == aiPlayer) 0 else GameState.MAX_UNDOS_PER_PLAYER
+
+    private fun decrementUndo(state: GameState, player: Player): GameState = when (player) {
+        Player.RED -> state.copy(redUndosRemaining = (state.redUndosRemaining - 1).coerceAtLeast(0))
+        Player.YELLOW -> state.copy(yellowUndosRemaining = (state.yellowUndosRemaining - 1).coerceAtLeast(0))
+    }
 
     /**
      * Attempts to drop the active player's disc into [col].
@@ -83,8 +130,7 @@ object GameEngine {
     }
 
     /**
-     * Reverts a single move, restoring the previous board, active player,
-     * and rolling back any score recorded if that move ended the round.
+     * Reverts a single move without checking mode limits (internal building block for [undoTurn]).
      */
     fun undoLastMove(state: GameState): GameState? {
         val lastMove = state.moveHistory.lastOrNull() ?: return null
@@ -105,24 +151,28 @@ object GameEngine {
     }
 
     /**
-     * Mode-aware undo:
-     * - In 2-player mode, reverts the last single move.
+     * Mode-aware undo enforcing 1 undo per human player per round (AI players never get undos):
+     * - In 2-player mode, reverts the last move and consumes 1 undo from the player who made it.
      * - In vs-AI mode, returns control to the human player (undoing both the AI's reply and
-     *   the human's move when the AI played last, or 1 move if the human played last).
+     *   the human's move when the AI played last, or 1 move if the human played last) and
+     *   consumes the human player's 1 undo for the round.
      */
     fun undoTurn(state: GameState): GameState? {
-        if (!state.canUndo) return null
-        if (state.mode == GameMode.TWO_PLAYER) {
-            return undoLastMove(state)
-        }
+        val actor = state.undoActor ?: return null
 
-        val lastMove = state.moveHistory.lastOrNull() ?: return null
-        return if (lastMove.player == state.aiPlayer) {
-            val afterAiUndo = undoLastMove(state) ?: return null
-            undoLastMove(afterAiUndo)
-        } else {
+        val reverted = if (state.mode == GameMode.TWO_PLAYER) {
             undoLastMove(state)
-        }
+        } else {
+            val lastMove = state.moveHistory.lastOrNull() ?: return null
+            if (lastMove.player == state.aiPlayer) {
+                val afterAiUndo = undoLastMove(state) ?: return null
+                undoLastMove(afterAiUndo)
+            } else {
+                undoLastMove(state)
+            }
+        } ?: return null
+
+        return decrementUndo(reverted, actor)
     }
 
     /**
@@ -145,7 +195,7 @@ object GameEngine {
         state.copy(aiDifficulty = difficulty)
 
     /**
-     * Starts a fresh round while preserving match scores.
+     * Starts a fresh round while preserving match scores and replenishing per-round undos.
      * By default alternates who moves first each round to eliminate first-mover advantage.
      */
     fun startNewRound(
@@ -163,12 +213,15 @@ object GameEngine {
             startingPlayer = nextStarter,
             status = GameStatus.InProgress,
             moveHistory = emptyList(),
-            roundNumber = state.roundNumber + 1
+            roundNumber = state.roundNumber + 1,
+            redUndosRemaining = initialUndosFor(Player.RED, state.mode, state.aiPlayer),
+            yellowUndosRemaining = initialUndosFor(Player.YELLOW, state.mode, state.aiPlayer)
         )
     }
 
     /**
-     * Clears the current board without advancing round or alternating starter (mid-round restart).
+     * Clears the current board without advancing round or alternating starter (mid-round restart),
+     * replenishing per-round undos.
      */
     fun restartCurrentRound(state: GameState): GameState {
         val revertedScore = when (val currentStatus = state.status) {
@@ -181,7 +234,9 @@ object GameEngine {
             currentPlayer = state.startingPlayer,
             status = GameStatus.InProgress,
             moveHistory = emptyList(),
-            scoreBoard = revertedScore
+            scoreBoard = revertedScore,
+            redUndosRemaining = initialUndosFor(Player.RED, state.mode, state.aiPlayer),
+            yellowUndosRemaining = initialUndosFor(Player.YELLOW, state.mode, state.aiPlayer)
         )
     }
 

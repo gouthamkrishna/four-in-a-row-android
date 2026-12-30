@@ -2,6 +2,7 @@ package com.fourinarow.game.ui.components
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
@@ -54,6 +56,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -76,7 +79,6 @@ fun FourInARowTopBar(
     roundNumber: Int,
     themePreference: ThemePreference,
     onCycleTheme: () -> Unit,
-    onRenameClick: () -> Unit,
     onRulesClick: () -> Unit
 ) {
     val themeIcon = when (themePreference) {
@@ -120,12 +122,6 @@ fun FourInARowTopBar(
                     contentDescription = "Theme: ${themePreference.label}"
                 )
             }
-            IconButton(onClick = onRenameClick) {
-                Icon(
-                    imageVector = Icons.Rounded.Edit,
-                    contentDescription = "Edit player names"
-                )
-            }
             IconButton(onClick = onRulesClick) {
                 Icon(
                     imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
@@ -141,6 +137,7 @@ fun FourInARowTopBar(
 fun ModeAndDifficultyBar(
     mode: GameMode,
     aiDifficulty: AiDifficulty,
+    isRoundActive: Boolean,
     onSelectMode: (GameMode) -> Unit,
     onSelectDifficulty: (AiDifficulty) -> Unit,
     modifier: Modifier = Modifier
@@ -192,15 +189,35 @@ fun ModeAndDifficultyBar(
                 horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = "AI Level:",
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    if (isRoundActive) {
+                        Icon(
+                            imageVector = Icons.Rounded.Lock,
+                            contentDescription = "Locked during active round",
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                            modifier = Modifier.size(13.dp)
+                        )
+                    }
+                    Text(
+                        text = "AI Level:",
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
                 AiDifficulty.entries.forEach { diff ->
+                    val isSelected = aiDifficulty == diff
+                    val chipAlpha by animateFloatAsState(
+                        targetValue = if (isRoundActive && !isSelected) 0.48f else 1f,
+                        animationSpec = tween(180),
+                        label = "difficultyChipAlpha"
+                    )
                     FilterChip(
-                        selected = aiDifficulty == diff,
+                        selected = isSelected,
                         onClick = { onSelectDifficulty(diff) },
+                        modifier = Modifier.alpha(chipAlpha),
                         label = {
                             Text(
                                 text = diff.label,
@@ -358,14 +375,26 @@ private fun PlayerScoreCard(
                 ) {
                     DiscBadge(player = player, size = 28.dp)
                     Spacer(modifier = Modifier.width(9.dp))
-                    Column {
-                        Text(
-                            text = name,
-                            style = MaterialTheme.typography.titleSmall,
-                            color = primaryTextColor,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
+                    Column(modifier = Modifier.weight(1f)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(
+                                text = name,
+                                style = MaterialTheme.typography.titleSmall,
+                                color = primaryTextColor,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.weight(1f, fill = false)
+                            )
+                            if (onClick != null) {
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = Icons.Rounded.Edit,
+                                    contentDescription = "Tap to edit name",
+                                    tint = secondaryTextColor.copy(alpha = 0.72f),
+                                    modifier = Modifier.size(13.dp)
+                                )
+                            }
+                        }
                         Text(
                             text = when {
                                 isWinner -> "Winner!"
@@ -382,6 +411,8 @@ private fun PlayerScoreCard(
                         )
                     }
                 }
+
+                Spacer(modifier = Modifier.width(6.dp))
 
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
@@ -535,12 +566,20 @@ fun StatusBanner(
 @Composable
 fun ControlBar(
     canUndo: Boolean,
+    undosRemaining: Int,
+    hasMoves: Boolean,
     isGameOver: Boolean,
     onUndo: () -> Unit,
     onRestartOrNextRound: () -> Unit,
     onResetMatch: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val undoLabel = when {
+        canUndo -> "Undo ($undosRemaining)"
+        hasMoves && undosRemaining == 0 -> "Undo (0)"
+        else -> "Undo"
+    }
+
     Row(
         modifier = modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -550,30 +589,30 @@ fun ControlBar(
             onClick = onUndo,
             enabled = canUndo,
             shape = RoundedCornerShape(14.dp),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-            modifier = Modifier.weight(1f)
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+            modifier = Modifier.weight(1.05f)
         ) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.Undo,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp)
             )
-            Spacer(modifier = Modifier.width(6.dp))
-            Text("Undo", maxLines = 1)
+            Spacer(modifier = Modifier.width(5.dp))
+            Text(undoLabel, maxLines = 1)
         }
 
         FilledTonalButton(
             onClick = onRestartOrNextRound,
             shape = RoundedCornerShape(14.dp),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-            modifier = Modifier.weight(1.2f)
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+            modifier = Modifier.weight(1.15f)
         ) {
             Icon(
                 imageVector = Icons.Rounded.Refresh,
                 contentDescription = null,
                 modifier = Modifier.size(18.dp)
             )
-            Spacer(modifier = Modifier.width(6.dp))
+            Spacer(modifier = Modifier.width(5.dp))
             Text(
                 text = if (isGameOver) "Next Round" else "Restart",
                 maxLines = 1
@@ -583,8 +622,8 @@ fun ControlBar(
         OutlinedButton(
             onClick = onResetMatch,
             shape = RoundedCornerShape(14.dp),
-            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp),
-            modifier = Modifier.weight(1f)
+            contentPadding = PaddingValues(horizontal = 10.dp, vertical = 12.dp),
+            modifier = Modifier.weight(0.95f)
         ) {
             Icon(
                 imageVector = Icons.Rounded.RestartAlt,
