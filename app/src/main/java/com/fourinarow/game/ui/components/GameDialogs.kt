@@ -162,3 +162,53 @@ fun ChangeDifficultyDialog(
         }
     )
 }
+
+@Composable
+fun PlayGamesDialog(
+    playGamesState: com.fourinarow.game.playgames.PlayGamesState,
+    onDismiss: () -> Unit,
+    onSignInClick: () -> Unit
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = {
+            Text(
+                text = "Google Play Games",
+                style = MaterialTheme.typography.titleMedium
+            )
+        },
+        text = {
+            Text(
+                text = when {
+                    playGamesState.isSignedIn && !playGamesState.playerName.isNullOrBlank() ->
+                        "Signed in as ${playGamesState.playerName}. You're connected to Google Play Games Services."
+                    playGamesState.isSignedIn ->
+                        "Connected to Google Play Games Services."
+                    else ->
+                        "Sign in with Google Play Games to connect your gamer profile. Achievements and leaderboards are coming soon!"
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+        },
+        dismissButton = if (!playGamesState.isSignedIn) {
+            {
+                TextButton(onClick = onDismiss) {
+                    Text("Not now")
+                }
+            }
+        } else {
+            null
+        },
+        confirmButton = {
+            if (playGamesState.isSignedIn) {
+                Button(onClick = onDismiss) {
+                    Text("Done")
+                }
+            } else {
+                Button(onClick = onSignInClick) {
+                    Text("Sign in")
+                }
+            }
+        }
+    )
+}

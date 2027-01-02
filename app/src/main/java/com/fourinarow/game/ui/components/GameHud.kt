@@ -35,6 +35,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SmartToy
+import androidx.compose.material.icons.rounded.SportsEsports
 import androidx.compose.material3.Button
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ElevatedCard
@@ -78,6 +79,8 @@ import com.fourinarow.game.ui.theme.LocalGameColors
 fun FourInARowTopBar(
     roundNumber: Int,
     themePreference: ThemePreference,
+    isPlayGamesSignedIn: Boolean = false,
+    onPlayGamesClick: () -> Unit = {},
     onCycleTheme: () -> Unit,
     onRulesClick: () -> Unit
 ) {
@@ -116,6 +119,21 @@ fun FourInARowTopBar(
             }
         },
         actions = {
+            IconButton(onClick = onPlayGamesClick) {
+                Icon(
+                    imageVector = Icons.Rounded.SportsEsports,
+                    contentDescription = if (isPlayGamesSignedIn) {
+                        "Play Games connected"
+                    } else {
+                        "Sign in to Play Games"
+                    },
+                    tint = if (isPlayGamesSignedIn) {
+                        MaterialTheme.colorScheme.primary
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    }
+                )
+            }
             IconButton(onClick = onCycleTheme) {
                 Icon(
                     imageVector = themeIcon,

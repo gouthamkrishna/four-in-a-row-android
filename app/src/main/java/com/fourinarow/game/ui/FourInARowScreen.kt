@@ -23,6 +23,7 @@ import com.fourinarow.game.ui.components.ControlBar
 import com.fourinarow.game.ui.components.FourInARowTopBar
 import com.fourinarow.game.ui.components.HowToPlayBottomSheet
 import com.fourinarow.game.ui.components.ModeAndDifficultyBar
+import com.fourinarow.game.ui.components.PlayGamesDialog
 import com.fourinarow.game.ui.components.RenamePlayersDialog
 import com.fourinarow.game.ui.components.ResetMatchDialog
 import com.fourinarow.game.ui.components.ScoreHeader
@@ -31,7 +32,8 @@ import com.fourinarow.game.ui.components.StatusBanner
 @Composable
 fun FourInARowScreen(
     uiState: GameUiState,
-    viewModel: GameViewModel
+    viewModel: GameViewModel,
+    onPlayGamesSignIn: () -> Unit = {}
 ) {
     val gameState = uiState.gameState
     val boardInteractive = gameState.status is GameStatus.InProgress &&
@@ -44,6 +46,8 @@ fun FourInARowScreen(
             FourInARowTopBar(
                 roundNumber = gameState.roundNumber,
                 themePreference = uiState.themePreference,
+                isPlayGamesSignedIn = uiState.playGamesState.isSignedIn,
+                onPlayGamesClick = { viewModel.onSetPlayGamesDialogVisible(true) },
                 onCycleTheme = viewModel::onCycleTheme,
                 onRulesClick = { viewModel.onSetRulesDialogVisible(true) }
             )
@@ -204,6 +208,14 @@ fun FourInARowScreen(
             targetDifficulty = pendingDifficulty,
             onDismiss = viewModel::onDismissDifficultyDialog,
             onConfirm = viewModel::onConfirmDifficultyChange
+        )
+    }
+
+    if (uiState.showPlayGamesDialog) {
+        PlayGamesDialog(
+            playGamesState = uiState.playGamesState,
+            onDismiss = { viewModel.onSetPlayGamesDialogVisible(false) },
+            onSignInClick = onPlayGamesSignIn
         )
     }
 }

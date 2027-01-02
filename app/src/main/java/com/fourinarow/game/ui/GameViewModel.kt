@@ -9,6 +9,7 @@ import com.fourinarow.game.engine.GameState
 import com.fourinarow.game.engine.Move
 import com.fourinarow.game.engine.Player
 import com.fourinarow.game.engine.ai.ConnectFourAi
+import com.fourinarow.game.playgames.PlayGamesState
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -48,8 +49,10 @@ data class GameUiState(
     val showRulesDialog: Boolean = false,
     val showRenameDialog: Boolean = false,
     val showResetConfirmDialog: Boolean = false,
+    val showPlayGamesDialog: Boolean = false,
     val pendingDifficultyChange: AiDifficulty? = null,
-    val showFirstMoveHint: Boolean = true
+    val showFirstMoveHint: Boolean = true,
+    val playGamesState: PlayGamesState = PlayGamesState()
 ) {
     fun displayNameFor(player: Player): String = when {
         gameState.mode == GameMode.VS_AI && player == gameState.aiPlayer ->
@@ -259,6 +262,14 @@ class GameViewModel(
 
     fun onSetRulesDialogVisible(visible: Boolean) {
         _uiState.update { it.copy(showRulesDialog = visible) }
+    }
+
+    fun onSetPlayGamesDialogVisible(visible: Boolean) {
+        _uiState.update { it.copy(showPlayGamesDialog = visible) }
+    }
+
+    fun onUpdatePlayGamesState(playGamesState: PlayGamesState) {
+        _uiState.update { it.copy(playGamesState = playGamesState) }
     }
 
     fun onSetRenameDialogVisible(visible: Boolean) {
